@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +27,7 @@ type Item struct {
 	Downloaded int64  `json:"downloaded"`
 	Speed      int64  `json:"speed"`
 	Error      string `json:"error,omitempty"`
+	External   bool   `json:"external,omitempty"`
 }
 type job struct {
 	item            Item
@@ -34,14 +36,15 @@ type job struct {
 	resumeRequested bool
 }
 type Manager struct {
-	mu                 sync.Mutex
-	jobs               map[string]*job
-	stateFile, dir     string
-	client             *http.Client
-	deleteFileOnRemove bool
-	resumeOnStart      bool
-	notify             func(string, string) error
-	slots              chan struct{}
+	mu                   sync.Mutex
+	jobs                 map[string]*job
+	stateFile, dir       string
+	client               *http.Client
+	deleteFileOnRemove   bool
+	resumeOnStart        bool
+	includeExistingFiles bool
+	notify               func(string, string) error
+	slots                chan struct{}
 }
 
 func NewManager(stateFile, dir string) (*Manager, error) {
@@ -78,6 +81,11 @@ func NewManagerWithOptions(stateFile, dir string, maxConcurrent int, resumeOnSta
 func (m *Manager) SetNotifier(fn func(string, string) error) {
 	m.mu.Lock()
 	m.notify = fn
+	m.mu.Unlock()
+}
+func (m *Manager) SetIncludeExistingFiles(enabled bool) {
+	m.mu.Lock()
+	m.includeExistingFiles = enabled
 	m.mu.Unlock()
 }
 func (m *Manager) notifyEvent(title, message string) {
@@ -463,6 +471,29 @@ func (m *Manager) SyncFilesystem() int {
 	}
 
 	changed := 0
+	if m.includeExistingFiles {
+		entries, err := os.ReadDir(m.dir)
+		if err == nil {
+			known := make(map[string]bool, len(m.jobs))
+			for _, j := range m.jobs {
+				known[filepath.Clean(j.item.Filename)] = true
+			}
+			for _, entry := range entries {
+				if !entry.Type().IsRegular() || known[filepath.Clean(entry.Name())] {
+					continue
+				}
+				info, statErr := entry.Info()
+				if statErr != nil || !info.Mode().IsRegular() {
+					continue
+				}
+				sum := sha256.Sum256([]byte(entry.Name()))
+				id := fmt.Sprintf("file-%x", sum[:12])
+				m.jobs[id] = &job{item: Item{ID: id, Filename: entry.Name(), Status: "completed", Total: info.Size(), Downloaded: info.Size(), External: true}}
+				known[filepath.Clean(entry.Name())] = true
+				changed++
+			}
+		}
+	}
 	for _, j := range m.jobs {
 		// Reconcile completed and legacy "missing" records. Keep active,
 		// paused and failed jobs so partial downloads can still be resumed.

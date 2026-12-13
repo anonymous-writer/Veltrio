@@ -88,6 +88,7 @@ downloads:
   max_concurrent: 3
   resume_on_start: true
   delete_file_on_remove: true
+  include_existing_files: true
 
 logging:
   level: "info"
@@ -116,6 +117,7 @@ The `~` prefix and environment variables inside configured paths are expanded fo
 | `downloads.max_concurrent` | Maximum number of concurrent downloads; valid range is 1–64. |
 | `downloads.resume_on_start` | Automatically resume eligible queued or paused downloads after startup. |
 | `downloads.delete_file_on_remove` | Also delete the downloaded file when its entry is removed. |
+| `downloads.include_existing_files` | Import regular files already present in the download directory into the shared list, including files copied there outside Veltrio. New files are detected during automatic refresh. |
 | `logging.level` | `debug`, `info`, `warn`, or `error`. |
 | `ntfy_enabled` | Enable NTFY completion notifications. |
 | `ntfy_debug` | Enable NTFY diagnostic logging. |
@@ -138,6 +140,7 @@ veltrio --port 3010
 veltrio --host 127.0.0.1
 veltrio --data /path/to/data
 veltrio --downloads /path/to/downloads
+veltrio --show-download-folder
 ```
 
 The effective configuration precedence is:

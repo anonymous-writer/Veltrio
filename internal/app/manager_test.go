@@ -99,3 +99,26 @@ func TestTruncatedDownloadIsNotMarkedCompleted(t *testing.T) {
 	t.Fatalf("download did not finish in time: %+v", m.List())
 	_ = item
 }
+
+func TestSyncFilesystemImportsExistingFilesWhenEnabled(t *testing.T) {
+	dir := t.TempDir()
+	state := filepath.Join(t.TempDir(), "state.json")
+	if err := os.WriteFile(filepath.Join(dir, "copied-in.zip"), []byte("external data"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m, err := NewManagerWithOptions(state, dir, 2, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.SetIncludeExistingFiles(true)
+	if changed := m.SyncFilesystem(); changed != 1 {
+		t.Fatalf("import count=%d, want 1", changed)
+	}
+	items := m.List()
+	if len(items) != 1 || !items[0].External || items[0].Filename != "copied-in.zip" || items[0].Status != "completed" || items[0].Downloaded != int64(len("external data")) {
+		t.Fatalf("unexpected imported item: %+v", items)
+	}
+	if changed := m.SyncFilesystem(); changed != 0 {
+		t.Fatalf("second sync changed=%d, want 0", changed)
+	}
+}

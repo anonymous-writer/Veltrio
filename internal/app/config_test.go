@@ -60,6 +60,20 @@ func TestLoadDownloadAndLoggingSettings(t *testing.T) {
 	}
 }
 
+func TestLoadIncludeExistingFilesSetting(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(f, []byte("downloads:\n  include_existing_files: true\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.IncludeExistingFiles {
+		t.Fatal("include_existing_files should be enabled")
+	}
+}
+
 func TestLoadNtfySettings(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "config.yaml")
 	content := "ntfy_enabled: true\nntfy_debug: true\ndatabase_debug: true\nntfy_url: \"http://127.0.0.1:2586/topic\"\nntfy_token: \"secret\"\nntfy_notify_unknown_ipv4: true\nntfy_priority: \"high\"\nntfy_timeout_seconds: 10\n"

@@ -24,6 +24,7 @@ func main() {
 	dataDir := flags.String("data", "", "Datenverzeichnis überschreiben")
 	downloadsDir := flags.String("downloads", "", "Download-Verzeichnis überschreiben")
 	showVersion := flags.Bool("version", false, "Version anzeigen")
+	showDownloadFolder := flags.Bool("show-download-folder", false, "Vorhandene Dateien im Downloadordner in die Downloadliste aufnehmen")
 	flags.Usage = func() {
 		fmt.Fprintf(flags.Output(), "Veltrio %s – Linux Download Manager\n\n", version)
 		fmt.Fprintf(flags.Output(), "Verwendung: veltrio [Optionen]\n\nOptionen:\n")
@@ -75,6 +76,8 @@ func main() {
 			cfg.DataDir = *dataDir
 		case "downloads":
 			cfg.DownloadsDir = *downloadsDir
+		case "show-download-folder":
+			cfg.IncludeExistingFiles = *showDownloadFolder
 		}
 	})
 	cfg.DataDir = app.ExpandPath(cfg.DataDir)
@@ -93,6 +96,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	serverApp.SetIncludeExistingFiles(cfg.IncludeExistingFiles)
 	serverApp.ConfigureNtfy(app.Ntfy{Enabled: cfg.NtfyEnabled, Debug: cfg.NtfyDebug, URL: cfg.NtfyURL, Token: cfg.NtfyToken, Priority: cfg.NtfyPriority, Timeout: time.Duration(cfg.NtfyTimeoutSeconds) * time.Second}, cfg.DatabaseDebug, cfg.NtfyNotifyUnknownIPv4)
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	if cfg.LogLevel == "debug" || cfg.LogLevel == "info" {
