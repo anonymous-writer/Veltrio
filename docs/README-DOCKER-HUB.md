@@ -104,6 +104,7 @@ downloads:
   max_concurrent: 3
   resume_on_start: true
   delete_file_on_remove: true
+  include_existing_files: true
 
 logging:
   level: "info"

@@ -17,6 +17,7 @@ type Config struct {
 	MaxConcurrent         int
 	ResumeOnStart         bool
 	DeleteFileOnRemove    bool
+	IncludeExistingFiles  bool
 	LogLevel              string
 	NtfyEnabled           bool
 	NtfyDebug             bool
@@ -38,7 +39,7 @@ func Defaults() Config {
 		Port:          3010,
 		DataDir:       filepath.Join(home, ".local", "share", "veltrio"),
 		DownloadsDir:  filepath.Join(home, "Downloads", "Veltrio"),
-		MaxConcurrent: 3, ResumeOnStart: true, DeleteFileOnRemove: true, LogLevel: "info",
+		MaxConcurrent: 3, ResumeOnStart: true, DeleteFileOnRemove: true, IncludeExistingFiles: false, LogLevel: "info",
 		NtfyEnabled: false, NtfyDebug: false, DatabaseDebug: false, NtfyPriority: "high", NtfyTimeoutSeconds: 10,
 	}
 }
@@ -147,6 +148,12 @@ func Load(filename string) (Config, error) {
 				return cfg, fmt.Errorf("%s:%d: ungültiger downloads.delete_file_on_remove", filename, lineNo)
 			}
 			cfg.DeleteFileOnRemove = b
+		case "downloads.include_existing_files":
+			b, err := strconv.ParseBool(value)
+			if err != nil {
+				return cfg, fmt.Errorf("%s:%d: ungültiger downloads.include_existing_files", filename, lineNo)
+			}
+			cfg.IncludeExistingFiles = b
 		case "logging.level":
 			level := strings.ToLower(value)
 			if level != "debug" && level != "info" && level != "warn" && level != "error" {
@@ -184,6 +191,7 @@ downloads:
   max_concurrent: %d
   resume_on_start: %t
   delete_file_on_remove: %t
+  include_existing_files: %t
 
 logging:
   level: %q
@@ -197,7 +205,7 @@ ntfy_token: %q
 ntfy_notify_unknown_ipv4: %t
 ntfy_priority: %q
 ntfy_timeout_seconds: %d
-`, c.Host, c.Port, c.DataDir, c.DownloadsDir, c.MaxConcurrent, c.ResumeOnStart, c.DeleteFileOnRemove, c.LogLevel, c.NtfyEnabled, c.NtfyDebug, c.DatabaseDebug, c.NtfyURL, c.NtfyToken, c.NtfyNotifyUnknownIPv4, c.NtfyPriority, c.NtfyTimeoutSeconds)
+`, c.Host, c.Port, c.DataDir, c.DownloadsDir, c.MaxConcurrent, c.ResumeOnStart, c.DeleteFileOnRemove, c.IncludeExistingFiles, c.LogLevel, c.NtfyEnabled, c.NtfyDebug, c.DatabaseDebug, c.NtfyURL, c.NtfyToken, c.NtfyNotifyUnknownIPv4, c.NtfyPriority, c.NtfyTimeoutSeconds)
 }
 func ExpandPath(p string) string {
 	p = os.ExpandEnv(p)

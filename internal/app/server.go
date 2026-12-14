@@ -44,6 +44,9 @@ func NewWithConfig(stateFile, downloadDir, version string, maxConcurrent int, re
 	return s, nil
 }
 func (s *Server) Handler() http.Handler { return s.mux }
+func (s *Server) SetIncludeExistingFiles(enabled bool) {
+	s.manager.SetIncludeExistingFiles(enabled)
+}
 func (s *Server) ConfigureNtfy(n Ntfy, databaseDebug, notifyUnknownIPv4 bool) {
 	s.ntfyEnabled = n.Enabled && strings.TrimSpace(n.URL) != ""
 	s.ntfyDebug = n.Debug
